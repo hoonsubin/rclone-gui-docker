@@ -1,0 +1,32 @@
+services:
+  rclone:
+    image: rclone/rclone:latest
+    container_name: rclone
+    restart: unless-stopped
+    # The command enables the remote control daemon (rcd) and the web GUI
+    command: rcd --rc-web-gui --rc-addr :5572 --rc-serve
+    ports:
+      - "5572:5572"
+    volumes:
+      # Persist configuration (rclone.conf)
+      - /docker/data/rclone:/config/rclone
+      # Persist logs
+      - /docker/data/rclone/logs:/logs
+      # Map a local host folder to access files (optional, adjust as needed)
+      - ${HOST_MOUNT_PATH}/rclone_mount:/host_mnt:rshared
+      # Map /etc/passwd and /etc/group for user mapping (optional but recommended)
+      - /etc/passwd:/etc/passwd:ro
+      - /etc/group:/etc/group:ro
+    environment:
+      - PHP_TZ=Europe/Berlin
+      - PUID=1000 # Change to your user ID (id -u)
+      - PGID=100 # Change to your group ID (id -g)
+      - RCLONE_RC_USER=${RCLONE_USER:-admin}
+      - RCLONE_RC_PASS=${RCLONE_PASS:-password}
+    # The following are REQUIRED only if you plan to use 'rclone mount' inside the container
+    cap_add:
+      - SYS_ADMIN
+    devices:
+      - /dev/fuse
+    security_opt:
+      - apparmor:unconfined
